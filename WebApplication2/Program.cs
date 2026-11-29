@@ -43,45 +43,59 @@ if (app.Environment.IsDevelopment())
 }
 
 // Serve hard-wired static pages. app.UseStaticFiles() BEFORE app.UseHttpsRedirection() / app.MapControllers().
-app.UseDefaultFiles();                                  // app/wwwroot -> index.* etc.
-app.UseStaticFiles();                                   // serves app/wwwroot if present
-var repoRootWwwroot = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "..", "wwwroot"));
+// Serve frontend from the wwwroot folder beside WebApplication2
+var repoRootWwwroot = Path.GetFullPath(
+    Path.Combine(app.Environment.ContentRootPath, "..", "wwwroot")
+);
+
 if (Directory.Exists(repoRootWwwroot))
 {
-    // Default page (not MVC): serve repo-root wwwroot/instructions.html at "/".
     app.UseDefaultFiles(new DefaultFilesOptions
     {
         FileProvider = new PhysicalFileProvider(repoRootWwwroot),
-        DefaultFileNames = new List<string> { "instructions.html", "index.html", "index.htm", "default.html", "default.htm" }
+        DefaultFileNames = new List<string>
+        {
+            "instructions.html",
+            "index.html",
+            "index.htm",
+            "default.html",
+            "default.htm"
+        }
     });
+
     app.UseStaticFiles(new StaticFileOptions
     {
-        FileProvider = new PhysicalFileProvider(repoRootWwwroot)   // repo-root wwwroot (this project keeps pages there)
+        FileProvider = new PhysicalFileProvider(repoRootWwwroot)
     });
 }
 
-if (!app.Environment.IsDevelopment()) 
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
 
-app.UseCors();                                          // hard-wired localhost:8000 pages can call API
+app.UseCors();
 
 app.UseAuthorization();
 
 app.MapControllers();
 
-// Minimal API (not MVC): expose repository instruction markdown files for instructions.html.
+// Instructions API — KEEP THIS
 app.MapGet("/api/instructions", (IWebHostEnvironment env) =>
 {
-    var instructionsDir = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "Instructions"));
+    var instructionsDir = Path.GetFullPath(
+        Path.Combine(env.ContentRootPath, "..", "Instructions")
+    );
+
     var files = new List<InstructionFile>();
 
     if (Directory.Exists(instructionsDir))
     {
-        files = Directory.EnumerateFiles(instructionsDir, "*.md", SearchOption.TopDirectoryOnly)
+        files = Directory.EnumerateFiles(
+                instructionsDir, "*.md", SearchOption.TopDirectoryOnly)
             .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .Select(path => new InstructionFile(Path.GetFileName(path)!, File.ReadAllText(path)))
+            .Select(path => new InstructionFile(
+                Path.GetFileName(path)!, File.ReadAllText(path)))
             .ToList();
     }
 
